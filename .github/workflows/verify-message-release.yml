@@ -46,12 +46,12 @@ jobs:
       - name: Check fixed verifier image revision
         run: |
           python3 -c 'import os,re; assert re.fullmatch(r"[a-f0-9]{40}",os.environ["VERIFY_REVISION"])'
-      - name: Prepare read-only monthly history audit
+      - name: Prepare read-only quarterly history audit
         run: |
           python3 - <<'PY'
           import base64,os
           from pathlib import Path
-          source=base64.b64encode(Path('scripts/audit_november_deliveries.py').read_bytes()).decode()
+          source=base64.b64encode(Path('scripts/audit_quarter_deliveries.py').read_bytes()).decode()
           loader="import base64;exec(base64.b64decode("+repr(source)+"),{'__name__':'__main__'})"
           with open(os.environ['GITHUB_ENV'],'a') as f:f.write('VERIFY_LOADER='+loader+'\n')
           PY
@@ -84,7 +84,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: november-delivery-aggregate
+          name: quarter-delivery-aggregate
           path: safetydata-runtime-check/report.json
           retention-days: 14
 
