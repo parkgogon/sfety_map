@@ -24,7 +24,7 @@ permissions:
 
 jobs:
   delivery:
-    if: github.event_name == 'workflow_dispatch' && inputs.mode == 'delivery-status' && github.ref == 'refs/heads/ops/verify-field-map-history-20261120'
+    if: github.event_name == 'workflow_dispatch' && inputs.mode == 'delivery-status' && github.ref == 'refs/heads/ops/audit-november-deliveries-20261207'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -43,16 +43,15 @@ jobs:
           workload_identity_provider: ${{ secrets.GCP_WORKLOAD_IDENTITY_PROVIDER }}
           service_account: ${{ secrets.GCP_SERVICE_ACCOUNT }}
       - uses: google-github-actions/setup-gcloud@v3
-      - name: Verify deployed revision, pinned rooms and regular schedules
+      - name: Check fixed verifier image revision
         run: |
           python3 -c 'import os,re; assert re.fullmatch(r"[a-f0-9]{40}",os.environ["VERIFY_REVISION"])'
-          python3 scripts/capture_message_pilot.py --revision "$VERIFY_REVISION" --delivery
-      - name: Run private post-deployment check or authorized single start
+      - name: Prepare read-only monthly history audit
         run: |
           python3 - <<'PY'
           import base64,os
           from pathlib import Path
-          source=base64.b64encode(Path('scripts/verify_field_history.py').read_bytes()).decode()
+          source=base64.b64encode(Path('scripts/audit_november_deliveries.py').read_bytes()).decode()
           loader="import base64;exec(base64.b64decode("+repr(source)+"),{'__name__':'__main__'})"
           with open(os.environ['GITHUB_ENV'],'a') as f:f.write('VERIFY_LOADER='+loader+'\n')
           PY
@@ -85,10 +84,8 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: message-delivery-${{ env.DELIVERY_ACTION }}
-          path: |
-            release-check/pilot-metadata.json
-            safetydata-runtime-check/report.json
+          name: november-delivery-aggregate
+          path: safetydata-runtime-check/report.json
           retention-days: 14
 
   baseline:
